@@ -1,17 +1,38 @@
-# Welpack Engineering — Field Dispatch, Work Log & Billing Hub
+# FUKA PACKAGING SOLUTIONS SDN.BHD. — Field Dispatch, Work Log & Billing Hub
 
-A full-stack demo application for managing on-site field engineering work: customers raise
-service dispatch tickets, staff engineers log their on-site work and parts, and admins
-assign engineers, review reports and generate invoices.
+A full-stack web app for managing on-site field engineering work, from the customer's request to the paid invoice.
 
-- **Frontend:** React 18 + Vite (plain CSS, [lucide-react](https://lucide.dev) icons)
-- **Backend:** Node.js + Express + Mongoose REST API with JWT auth
-- **Database:** MongoDB (required — set `MONGODB_URI`). An in-memory database is available
-  as an explicit opt-in for quick throwaway runs.
-- **Auth:** JWT bearer tokens. Passwords are bcrypt-hashed. Every API route is
-  authenticated and role-checked server-side.
-- **Optional integrations:** Twilio (SMS OTP) and Nodemailer (email OTP) for password
-  reset. With no credentials configured, the reset code is shown on screen in development.
+- **Customers** raise service tickets, track progress, view invoices and rate the service.
+- **Engineers** see their assigned jobs, update the status, and log hours, diagnosis, parts and photos.
+- **Admins** assign engineers, review reports, manage the parts catalog and accounts, and send invoices.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+| ----- | ---------- |
+| Language | JavaScript (ES modules), JSX, HTML, CSS |
+| Frontend | React 18, Vite 5, plain CSS, [lucide-react](https://lucide.dev) icons, desktop and mobile layouts |
+| Backend | Node.js 18+, Express 4 REST API |
+| Database | MongoDB through Mongoose 8 (Docker container recommended) |
+| Auth | JWT bearer tokens (12-hour expiry), bcrypt password hashing, role checks on every route |
+| Security | Helmet headers, rate limiting on sign-in, CORS allow-list, request size limits |
+| Optional | Twilio (SMS reset codes), Nodemailer (email reset codes), Cloudflare quick tunnel (public link) |
+
+---
+
+## Features
+
+- **Role-based portals:** one login page that sends each user to the Admin, Engineer or Customer portal.
+- **Dispatch workflow:** Pending → Assigned → En Route → In Progress → Completed → Billed → Paid.
+- **Field work log:** hours, diagnosis, parts used (picked from the catalog), job photos and work-log notes.
+- **Automatic billing:** call-out fee + labour (hours × rate) + parts, plus 8% tax. Invoices can be sent and marked paid.
+- **Parts catalog:** search, filter, sort and page large catalogs, with CSV bulk import and a preview before saving.
+- **Customer ratings:** 1–5 stars with a review after a job is completed.
+- **Password reset:** a verification code by SMS or email. Without SMS or email set up, the code is shown on screen in development.
+- **CSV export:** admins can export all dispatches.
+- **Demo mode:** 1-click sign-in buttons and an admin **Reset Demo** button, for presentations only.
 
 ---
 
@@ -19,46 +40,84 @@ assign engineers, review reports and generate invoices.
 
 ```
 .
-├── vite.config.js               # Dev server (port 3000) + /api proxy to the backend
-├── src/
-│   ├── main.jsx / App.jsx        # App shell + role router + error boundary
-│   ├── context/AppContext.jsx    # Global state, token handling, all API calls (apiFetch)
+├── index.html                    # Page shell (title)
+├── vite.config.js                # Dev server (port 3000) + /api proxy to the backend
+├── start-wifi.bat / .ps1         # Windows one-click start: build, start, tunnel link + QR code
+├── start-demo.bat                # Same as start-wifi, with demo mode ON
+├── src/                          # Frontend (React)
+│   ├── main.jsx / App.jsx        # App shell, role router, error boundary
+│   ├── context/AppContext.jsx    # Global state, token handling, all API calls
 │   ├── components/
-│   │   ├── LoginPage.jsx         # Login + 1-click role shortcuts + password reset modal
-│   │   ├── RoleHeader.jsx        # Current role banner, logout, admin "reset demo"
-│   │   ├── CustomerPortal.jsx    # Raise tickets, track progress, view invoices, rate service
-│   │   ├── EngineerPortal.jsx    # Active dispatches + completed history, field work-log form
-│   │   └── AdminPortal.jsx       # Assign engineers, review reports, billing, accounts
+│   │   ├── LoginPage.jsx         # Login, 1-click demo logins, password reset
+│   │   ├── RoleHeader.jsx        # Top bar: role, logout, change password, reset demo
+│   │   ├── CustomerPortal.jsx    # Raise tickets, track progress, invoices, ratings
+│   │   ├── EngineerPortal.jsx    # Active jobs, history, field work-log form
+│   │   ├── AdminPortal.jsx       # Assign engineers, review reports, billing, accounts
+│   │   ├── PartsCatalog.jsx      # Parts catalog management
+│   │   ├── InvoiceModal.jsx      # Printable invoice
+│   │   ├── RequestPhotos.jsx     # Job photos
+│   │   └── mobile/               # Mobile layout
 │   └── data/initialData.js       # Seed data (accounts, engineers, requests)
-└── server/
-    ├── server.js                 # Express app: helmet, CORS, rate limiting, route mounts
-    ├── config/db.js              # MongoDB connection (env URI, explicit in-memory opt-in)
-    ├── middleware/auth.js        # signToken, requireAuth, requireRole
-    ├── models/                   # Mongoose schemas: Account, Engineer, Request, Counter
-    ├── routes/                   # auth, accounts, requests, engineers, admin
-    └── seed.js                   # Seeds / resets the DB from src/data/initialData.js
+└── server/                       # Backend (Express API)
+    ├── server.js                 # App setup: helmet, CORS, rate limits, routes, serves dist/
+    ├── config/                   # Database connection, demo mode, security settings
+    ├── middleware/               # JWT auth, role checks, rate limits
+    ├── models/                   # Mongoose schemas: Account, Engineer, Request, Part, Photo, Counter
+    ├── routes/                   # auth, accounts, requests, engineers, parts, admin
+    └── seed.js                   # Seeds / resets the database
 ```
 
 ---
 
-## Prerequisites
+## Database
 
-- **Node.js 18+** (developed on Node 22)
-- npm
-- **MongoDB** — a local `mongod`, a Docker container, or MongoDB Atlas.
-  (For a quick look without a database, set `USE_MEMORY_DB=true`; data will not persist.)
+MongoDB, database `welpack_fieldeng`. Collections:
+
+| Collection | Stores |
+| ---------- | ------ |
+| `accounts` | Users: name, email, phone, bcrypt-hashed password, role (`admin` / `staff` / `customer`) |
+| `engineers` | Engineers: specialty, hourly rate, status, active jobs |
+| `requests` | Service tickets, each with its work report, parts used, remarks, billing and rating |
+| `parts` | Parts catalog: code, name, category, unit price |
+| `photos` | Job photos (JPEG / PNG / WebP) stored in the database |
+| `counters` | Running numbers for ticket and invoice IDs |
+
+The recommended setup is a dedicated Docker container:
+
+```bash
+docker run -d --name welpack-fieldeng-mongo -p 27018:27017 \
+  -v welpack_fieldeng_data:/data/db --restart unless-stopped mongo:7
+```
+
+For a quick look without a database, set `USE_MEMORY_DB=true`. That uses a throwaway in-memory database, and nothing is saved.
 
 ---
 
-## Getting started
+## Quick start on Windows (one click)
+
+You need: **Node.js 18+**, **Docker Desktop**, and optionally **cloudflared** for a public link.
+
+1. Double-click **`start-wifi.bat`**, or **`start-demo.bat`** for a demo with 1-click logins.
+2. The script will:
+   - start Docker Desktop and the `welpack-fieldeng-mongo` container (it creates the container the first time),
+   - create `server/.env` on the first run (random `JWT_SECRET`, demo mode off),
+   - stop any older copy of the site that is still running,
+   - install packages and build the website,
+   - open a **Cloudflare tunnel** and show the public link and a **QR code** (saved to `current-link.txt`),
+   - start the server on port 5000.
+3. **Keep the window open.** Closing it stops the website and the link.
+
+The tunnel link changes on every start. Without cloudflared, the script shows the same-WiFi address (`http://<laptop-ip>:5000`) instead. If Docker is not available, it falls back to test mode (data is not saved).
+
+---
+
+## Manual setup (any OS)
 
 ### 1. Install dependencies
 
 ```bash
-npm run setup
+npm run setup        # installs root + server/ dependencies
 ```
-
-(installs both the root and `server/` dependencies)
 
 ### 2. Configure the backend
 
@@ -68,9 +127,10 @@ cp server/.env.example server/.env
 
 Then edit `server/.env`:
 
+
 | Variable         | Required | Notes                                                                 |
 | ---------------- | -------- | -------------------------------------------------------------------- |
-| `MONGODB_URI`    | yes\*    | e.g. `mongodb://localhost:27017/welpack_fieldeng`                       |
+| `MONGODB_URI`    | yes\*    | e.g. `mongodb://localhost:27018/welpack_fieldeng` (Docker container above)|
 | `JWT_SECRET`     | yes      | any long random string — `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `USE_MEMORY_DB`  | no       | `true` to run without MongoDB (throwaway data)                       |
 | `DEMO_MODE`      | no       | `true` = show the 1-click sign-in buttons and the admin **Reset Demo** button. **Set `false` before sharing the site or going live.** Unset: on in development, off in production |
@@ -84,95 +144,74 @@ Then edit `server/.env`:
 > If you use the Docker `mongo` image and it runs as a replica set, append
 > `?directConnection=true` to `MONGODB_URI` when connecting from the host.
 
-### 3. Run everything
+### 3. Run in development
 
 ```bash
 npm run dev
 ```
 
-Starts the API (port 5000) and the Vite dev server (port 3000) together, and opens
-**http://localhost:3000**. The frontend proxies `/api` to the backend, so no CORS setup
-is needed in development.
+Starts the API (port 5000) and the Vite dev server (port 3000) together, and opens **http://localhost:3000**.
+The frontend proxies `/api` to the backend, so no CORS setup is needed.
 
-Run them separately if you prefer: `npm run dev:server` and `npm run dev:web`.
-
----
-
-## Running the finished site (and sharing it)
-
-`npm run dev` is for development. To run the real, built site, or to let someone else use it, build it once
-and let the backend serve it - **one program, one port, no Vite**:
+### 4. Run the finished site
 
 ```bash
-npm run build     # makes dist/
-npm start         # API + website together on http://localhost:5000
+npm run build        # builds the website into dist/
+npm start            # API + website together on http://localhost:5000
 ```
 
-The backend serves `dist/` itself (compressed, with long-lived caching for the hashed files, and a clean 404 for
-unknown addresses). `SERVE_CLIENT=false` turns that off. Rebuild with `npm run build` after changing the front end.
-
-**To give someone a link** (a free Cloudflare quick tunnel; the link changes each time and stops when you close it):
+To share it, run a free Cloudflare quick tunnel to port **5000**. Never share the Vite dev server on port 3000.
 
 ```bash
 cloudflared tunnel --url http://localhost:5000
 ```
 
-Share the **5000** port, never the Vite development server (3000): it has known weaknesses that are only acceptable
-on your own machine.
+---
 
-**Before you share, do all of these:**
+## npm scripts
 
-1. Set `DEMO_MODE=false` in `server/.env` and restart. This removes the 1-click sign-in buttons and Reset Demo,
-   and stops the sample passwords being sent to the browser.
-2. **Change the sample passwords.** They are published in this README and on GitHub, so anyone can try
-   `admin@welpack.com` / `admin123`. Sign in as each account you keep and use **Password** in the header.
-   When `DEMO_MODE=false`, the server prints a warning at startup listing every account that still uses a public
-   sample password.
-3. Behind a real reverse proxy or host (not a quick tunnel)? Also set `NODE_ENV=production` and `TRUST_PROXY=1`.
-4. Replace your Gmail app password / Twilio token if they were ever shown to anyone.
+| Command              | Description                                                      |
+| -------------------- | ---------------------------------------------------------------- |
+| `npm run setup`      | Install root + server dependencies                               |
+| `npm run dev`        | Start API + frontend together (development)                      |
+| `npm run dev:web`    | Vite dev server only (port 3000)                                 |
+| `npm run dev:server` | Express API only (port 5000)                                     |
+| `npm run build`      | Production build to `dist/`                                      |
+| `npm start`          | Run API + the built website on port 5000 (after `npm run build`) |
+| `npm run seed`       | Seed the database (does nothing if it already has data)          |
 
 ---
 
 ## Demo accounts
 
-In demo mode (`DEMO_MODE=true`) the login page has **1-click role shortcuts**; otherwise sign in manually:
+In demo mode (`DEMO_MODE=true`), the login page shows **1-click role shortcuts**. Otherwise, sign in manually:
 
-| Role     | Email                    | Password   |
-| -------- | ------------------------ | ---------- |
-| Admin    | `admin@welpack.com`         | `admin123` |
-| Engineer | `alex@welpack.com`          | `staff123` |
-| Customer | `dmiller@acmesemi.com`   | `cust123`  |
+| Role     | Email                  | Password   |
+| -------- | ---------------------- | ---------- |
+| Admin    | `admin@welpack.com`    | `admin123` |
+| Engineer | `alex@welpack.com`     | `staff123` |
+| Customer | `dmiller@acmesemi.com` | `cust123`  |
 
-Other seeded engineers (`carlos@`, `priya@`, `marcus@welpack.com`) and customers
-(`elena@biopharm.io`, `markus@logixhub.com`) share the same passwords. These are demo
-credentials for local development. Passwords are bcrypt-hashed in the database; an admin
-can reset all data from the header (**Reset Demo**, demo mode only; you must type `RESET` to confirm).
-With `DEMO_MODE=false` the shortcuts and Reset Demo are gone, the server refuses resets, and the demo
-passwords are not sent to the browser at all.
+Other seeded engineers (`carlos@`, `priya@`, `marcus@welpack.com`) and customers (`elena@biopharm.io`,
+`markus@logixhub.com`) use the same passwords. These are public demo credentials: change them before real use.
 
 ---
 
-## npm scripts
+## Before going live
 
-Run from the repo root:
-
-| Command             | Description                                     |
-| ------------------- | ---------------------------------------------- |
-| `npm run setup`     | Install root + server dependencies             |
-| `npm start`         | Run API + the built website on port 5000 (after `npm run build`) |
-| `npm run dev`       | Start API + frontend together                  |
-| `npm run dev:web`   | Vite dev server only (port 3000)               |
-| `npm run dev:server`| Express API only (port 5000)                   |
-| `npm run build`     | Production build to `dist/`                    |
-| `npm run seed`      | Seed the database (no-op if already populated) |
+- [ ] Set `DEMO_MODE=false` (or start with `start-wifi.bat`, not `start-demo.bat`).
+- [ ] Change every sample password. The server warns at startup about accounts that still use one.
+- [ ] Replace the placeholder support email and address on the invoice (`src/components/InvoiceModal.jsx`) with the company's real details.
+- [ ] Behind a real host or reverse proxy, set `NODE_ENV=production` and `TRUST_PROXY=1`.
+- [ ] Set up SMTP and/or Twilio if password-reset codes should be sent by email or SMS.
+- [ ] Keep `server/.env` private. It is in `.gitignore` and must never be committed.
 
 ---
 
 ## API overview
 
-Base URL: `/api` (proxied to `http://localhost:5000` in dev). All routes except
-`/auth/login`, `/auth/send-otp`, `/auth/verify-otp`, `/auth/change-password` and
-`/health` require an `Authorization: Bearer <token>` header.
+Base URL: `/api`. All routes except `/auth/login`, `/auth/send-otp`, `/auth/verify-otp`,
+`/auth/change-password`, `/health` and `/config` require an `Authorization: Bearer <token>` header.
 
 | Method & path                        | Auth       | Purpose                                   |
 | ------------------------------------ | ---------- | ----------------------------------------- |

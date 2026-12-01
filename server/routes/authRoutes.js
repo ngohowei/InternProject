@@ -145,7 +145,7 @@ router.post('/send-otp', otpPerNetwork, otpPerAccount, async (req, res) => {
     if ((isPhoneInput || account.phone) && twilioClient && twilioPhone) {
       try {
         await twilioClient.messages.create({
-          body: `[Welpack Engineering] Your password verification code is ${otpCode}. Valid for 10 minutes.`,
+          body: `[FUKA PACKAGING SOLUTIONS SDN.BHD.] Your password verification code is ${otpCode}. Valid for 10 minutes.`,
           from: twilioPhone,
           to: account.phone || String(emailOrPhone).trim()
         });
@@ -159,9 +159,9 @@ router.post('/send-otp', otpPerNetwork, otpPerAccount, async (req, res) => {
     if (transporter && account.email && deliveryStatus.length === 0) {
       try {
         await transporter.sendMail({
-          from: process.env.SMTP_FROM || '"Welpack Engineering Support" <support@welpack.com>',
+          from: process.env.SMTP_FROM || '"FUKA PACKAGING SOLUTIONS SDN.BHD. Support" <support@welpack.com>',
           to: account.email,
-          subject: 'Welpack Engineering - Verification Code',
+          subject: 'FUKA PACKAGING SOLUTIONS SDN.BHD. - Verification Code',
           html: `<p>Hello <strong>${account.name}</strong>,</p>
                  <p>Your 6-digit verification code is:</p>
                  <p style="font-size:28px;font-weight:bold;letter-spacing:6px;">${otpCode}</p>

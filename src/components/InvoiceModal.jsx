@@ -31,7 +31,7 @@ export const InvoiceModal = ({ request, onClose }) => {
           <div className="invoice-container">
             <div className="invoice-header">
               <div>
-                <h2 className="invoice-title">WELPACK ENGINEERING</h2>
+                <h2 className="invoice-title">FUKA PACKAGING SOLUTIONS SDN.BHD.</h2>
                 <p style={{ fontSize: '0.85rem', color: '#64748b' }}>Industrial & Commercial Engineering Solutions</p>
                 <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '4px' }}>
                   100 Tech Park Way, Suite 400 &bull; Support: dispatch@welpackengineering.com

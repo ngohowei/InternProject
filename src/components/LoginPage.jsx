@@ -64,7 +64,7 @@ export const LoginPage = () => {
           <Wrench size={34} />
         </div>
         <h1 style={{ fontSize: '2.4rem', fontWeight: 800, background: 'linear-gradient(to right, #ffffff, #93c5fd)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          Welpack Engineering
+          FUKA PACKAGING SOLUTIONS SDN.BHD.
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '1rem', marginTop: '6px' }}>
           On-Site Field Engineering Dispatch, Work Log & Automated Billing Hub
@@ -170,7 +170,7 @@ export const LoginPage = () => {
       </div>
 
       <footer style={{ marginTop: '3rem', color: 'var(--text-dim)', fontSize: '0.8rem', textAlign: 'center' }}>
-        Welpack Engineering &bull; Company Engineering Dispatch & Billing System
+        FUKA PACKAGING SOLUTIONS SDN.BHD. &bull; Company Engineering Dispatch & Billing System
       </footer>
 
       {/* Password Modal */}

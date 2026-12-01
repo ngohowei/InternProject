@@ -32,3 +32,6 @@ npm-debug.log*
 
 # Claude Code
 .claude/
+
+# Start script output
+current-link.txt
