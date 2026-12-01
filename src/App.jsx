@@ -126,7 +126,7 @@ const MainLayout = () => {
         color: 'var(--text-dim)',
         fontSize: '0.85rem'
       }}>
-        Welpack Engineering &bull; Engineering Dispatch & Billing Management Portal &bull; Designed for Zero Missed Revenue & Instant Field Communication
+        FUKA PACKAGING SOLUTIONS SDN.BHD. &bull; Engineering Dispatch & Billing Management Portal &bull; Designed for Zero Missed Revenue & Instant Field Communication
       </footer>
     </div>
   );

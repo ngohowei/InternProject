@@ -125,7 +125,7 @@ const start = async () => {
     await connectDB();
     await seedDatabase();
     app.listen(PORT, () => {
-      console.log(`🚀 Welpack Engineering API running on http://localhost:${PORT}`);
+      console.log(`🚀 FUKA PACKAGING SOLUTIONS SDN.BHD. API running on http://localhost:${PORT}`);
 
       if (serveClient) {
         console.log(`🌐 Serving the built website from dist/ - open http://localhost:${PORT}`);
